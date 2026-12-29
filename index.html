@@ -152,8 +152,8 @@ function cerca(){const t=norm($('q').value).split(' ').filter(Boolean);if(t.join
  $('ris').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=h[b.dataset.i];$('ris').innerHTML='';$('q').blur();if(p.lat)map.setView([p.lat,p.lon],19);scheda([p])})}
 $('bf').onclick=()=>{const h=$('filtri').hidden=!$('filtri').hidden;$('bf').setAttribute('aria-expanded',!h)};
 $('bb').onclick=()=>{const s=map.hasLayer(sat);map.removeLayer(s?sat:osm);(s?osm:sat).addTo(map);if(s)osm.bringToBack();$('bb').textContent=s?'Satellite':'Mappa stradale'};
-let io;$('bg').onclick=()=>{msg('Ricerca posizione…');map.locate({setView:true,maxZoom:18,enableHighAccuracy:true})};
-map.on('locationfound',e=>{msg('');io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:e.accuracy,weight:1,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map)});
+let io;$('bg').onclick=()=>{msg('Ricerca posizione…');map.locate({enableHighAccuracy:true,timeout:15000})};
+map.on('locationfound',e=>{msg('');io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:RAGGIO,color:'#2e9bff',weight:3,fillColor:'#2e9bff',fillOpacity:.16,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(e.latlng.toBounds(RAGGIO*2),{padding:[6,6]});if(e.accuracy>50)msg('Posizione approssimata: precisione '+Math.round(e.accuracy)+' m',6000)});
 map.on('locationerror',()=>msg('Posizione non disponibile: attiva la geolocalizzazione per questo sito.',5000));
 
 // ---------- verifica tabella ----------
