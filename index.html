@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Mappa ROE Abruzzo</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{--ink:#16221c;--mut:#5a6a62;--line:#d9e0dc;--ok:#1e8449;--no:#d35400;--ko:#7b241c;--act:#0b5d3b}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;cursor:pointer}
+button.p{background:var(--act);border-color:var(--act);color:#fff;font-weight:600}
+input,select,textarea{border:1px solid #b9c5bf;border-radius:8px;padding:10px 12px;background:#fff;width:100%;min-height:44px}
+:focus-visible{outline:3px solid #f1c40f;outline-offset:1px}[hidden]{display:none!important}
+#map{position:absolute;inset:0;background:#dfe5e1}
+#top{position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:480px;background:#fff;border-radius:12px;box-shadow:0 2px 14px #0004;padding:8px}
+.r{display:flex;gap:8px}.r>*{flex:1;min-width:0}.r>.f{flex:none}
+#filtri{margin-top:8px;display:grid;gap:8px}
+#ris{max-height:46vh;overflow:auto;margin-top:6px}
+#ris button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 6px}
+#ris small,.m{color:var(--mut)}small{font-size:14px}
+#side{position:absolute;z-index:900;right:10px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#side button{box-shadow:0 2px 8px #0004}
+#card{position:absolute;z-index:1100;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:480px;max-height:62vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 2px 20px #0006;padding:14px}
+#card h2,dialog h2{margin:0 44px 2px 0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+#card .x,dialog .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;font-size:24px}
+#card a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;text-decoration:none;border:1px solid var(--act);color:var(--act);font-weight:600}
+#card a.p{background:var(--act);color:#fff}#card .r{margin-top:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.s{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;border:1px solid #fff;box-shadow:0 0 0 1px #0003}
+.s1{background:var(--ok)}.s2{background:var(--no)}.s3{background:var(--ko)}.s0{background:#7f8c8d}
+.k{background:var(--act);color:#fff;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;box-shadow:0 1px 5px #0006}
+.leaflet-tooltip.e{background:none;border:0;box-shadow:none;padding:0;font:600 12px system-ui;color:#0b3d27;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.leaflet-tooltip.e::before{display:none}.leaflet-tooltip.c{color:#111;font-weight:500}
+#login{position:absolute;inset:0;z-index:3000;background:var(--act);display:grid;place-items:center;padding:20px}
+#login form{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:380px;display:grid;gap:12px}#login h1{margin:0;font-size:26px;line-height:1.15}
+#login label.q{display:flex;gap:10px;align-items:center}#login .q input{width:22px;min-height:22px}
+.err{color:#a93226;font-weight:600;margin:0}
+dialog{border:0;border-radius:14px;padding:18px;width:min(860px,calc(100vw - 20px));max-height:90vh;overflow:auto}dialog::backdrop{background:#0007}
+textarea{min-height:130px;white-space:pre;overflow:auto;font-size:15px}
+.sc{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}td button{min-height:36px;padding:0 10px}
+#msg{position:absolute;z-index:950;left:10px;bottom:calc(28px + env(safe-area-inset-bottom));background:#fff;border-radius:8px;padding:6px 10px;font-size:14px;box-shadow:0 1px 6px #0004}
+.leaflet-control-attribution{font-size:10px}
+</style></head><body>
+<div id="map"></div>
+<div id="top" hidden>
+ <div class="r"><input id="q" type="search" autocomplete="off" placeholder="Codice ROE o indirizzo" aria-label="Cerca un ROE per codice o indirizzo"><button id="bf" class="f" aria-expanded="false">Filtri</button></div>
+ <div id="filtri" hidden><select id="fc" aria-label="Comune"></select><div class="r"><select id="fs" aria-label="Stato"><option value="">Tutti gli stati</option><option value="1">Connesso</option><option value="2">Non connesso</option><option value="3">Inesistente</option></select><select id="ft" aria-label="Tipo"></select></div><div id="conta" class="m"></div></div>
+ <div id="ris"></div>
+</div>
+<div id="msg" hidden role="status"></div>
+<div id="side" hidden><button id="b250">Verifica 250 m</button><button id="bb">Mappa stradale</button><button id="bg">Dove sono</button></div>
+<div id="card" hidden></div>
+<dialog id="dv"><button class="x" aria-label="Chiudi">×</button><h2>Verifica ROE entro 250 metri</h2>
+<p class="m">Copia le righe da Excel e incollale qui, oppure carica un CSV. Colonne, con intestazione: Comune, Via, Civico, Esponente (facoltativa). La distanza è in linea d'aria.</p>
+<textarea id="tab" aria-label="Tabella dei civici" placeholder="Comune&#9;Via&#9;Civico&#9;Esponente"></textarea>
+<div class="r" style="margin-top:10px;flex-wrap:wrap"><input id="fcsv" type="file" accept=".csv,.txt" aria-label="Carica CSV" style="flex:1 1 220px"><button id="go" class="p f">Verifica</button><button id="dl" class="f" hidden>Scarica esito</button></div>
+<div id="esito" aria-live="polite"></div></dialog>
+<div id="login"><form><h1>Mappa ROE Abruzzo</h1><p class="m" style="margin:0">Inserisci il codice di accesso ricevuto.</p>
+<input id="cod" type="password" autocomplete="off" aria-label="Codice di accesso" placeholder="Codice di accesso"><label class="q"><input id="ric" type="checkbox">Ricorda su questo dispositivo</label>
+<button class="p" id="entra">Entra</button><p class="err" id="lerr" role="alert"></p></form></div>
+<script src="leaflet.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+const STATI=['Non indicato','Connesso','Non connesso','Inesistente'],COL=['#7f8c8d','#1e8449','#d35400','#7b241c'];
+const ESITI=['','Indirizzo non trovato nell\'archivio civici','Molise: fuori dall\'archivio usato','SNC, km o civico non leggibile','Civico senza posizione in archivio','Più civici possibili','Civico da verificare','Indirizzo mancante'];
+const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],esiti=[];
+const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:21}).setView([42.25,13.95],9);
+const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const sat=L.layerGroup([L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Immagini &copy; Esri, Maxar, Earthstar Geographics'}),L.tileLayer(esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21}),L.tileLayer(esri+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21})]);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'&copy; OpenStreetMap contributors'});
+sat.addTo(map);map.attributionControl.addAttribution('Civici: ANNCSU').setPrefix(false);L.control.zoom({position:'bottomright'});
+const lc=L.layerGroup().addTo(map),lp=L.layerGroup().addTo(map),lx=L.layerGroup().addTo(map);
+const dist=(a,b,c,d)=>{const r=Math.PI/180,y=(c-a)*r*6371008.8,x=(d-b)*r*6371008.8*Math.cos((a+c)/2*r);return Math.hypot(x,y)};
+const vicini=(lat,lon)=>LOC.filter(p=>Math.abs(p.lat-lat)<.05&&Math.abs(p.lon-lon)<.07).map(p=>[dist(lat,lon,p.lat,p.lon),p]).sort((a,b)=>a[0]-b[0]);
+const nome=p=>p.t||p.n||p.k;
+let mt;const msg=(t,ms)=>{clearTimeout(mt);$('msg').textContent=t;$('msg').hidden=!t;if(ms)mt=setTimeout(()=>$('msg').hidden=true,ms)};
+
+// ---------- accesso ----------
+async function apri(code){
+ const b=new Uint8Array(await(await fetch('pte.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('rete');return r})).arrayBuffer());
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));
+ return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
+async function entra(code,ric){
+ code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');$('lerr').textContent='';$('entra').disabled=true;$('entra').textContent='Apertura in corso…';
+ try{const d=await apri(code);
+  COM=d.comuni;TIPI=d.tipi;P=d.pte.map(a=>({k:a[0],n:a[1],t:a[2],c:a[3],i:a[4],s:a[5],y:a[6],e:a[7],lon:a[8],lat:a[9],z:norm(a[0]+' '+a[1]+' '+a[2]+' '+a[4]+' '+COM[a[3]][1])}));LOC=P.filter(p=>p.lat);
+  try{ric?localStorage.setItem('roe_codice',code):localStorage.removeItem('roe_codice')}catch{}
+  const j=u=>fetch(u).then(r=>{if(!r.ok)throw Error('rete');return r.json()});[CN,META]=await Promise.all([j('comuni.json'),j('civici_indice.json')]);
+  $('login').remove();$('top').hidden=$('side').hidden=false;init()
+ }catch(e){try{localStorage.removeItem('roe_codice')}catch{}
+  $('lerr').textContent=e.name==='OperationError'?'Codice non corretto.':'Dati non caricati. Controlla la connessione e riprova.';$('entra').disabled=false;$('entra').textContent='Entra'}}
+$('login').querySelector('form').onsubmit=e=>{e.preventDefault();entra($('cod').value,$('ric').checked)};
+let sv=null;try{sv=localStorage.getItem('roe_codice')}catch{}if(sv){$('ric').checked=true;entra(sv,true)}
+
+// ---------- mappa ----------
+function init(){
+ const o=COM.map((c,i)=>[c[1]+' ('+c[2]+')',i]).sort((a,b)=>a[0].localeCompare(b[0]));
+ $('fc').innerHTML='<option value="">Tutti i comuni</option>'+o.map(([n,i])=>`<option value="${i}">${esc(n)}</option>`).join('');
+ $('ft').innerHTML='<option value="">Tutti i tipi</option>'+TIPI.map((t,i)=>i?`<option value="${i}">${esc(t)}</option>`:'').join('');
+ for(const i of['fc','fs','ft'])$(i).onchange=()=>{filtra();if(i==='fc'&&$('fc').value&&sel.length)map.fitBounds(L.latLngBounds(sel.map(p=>[p.lat,p.lon])),{maxZoom:16,padding:[40,40]});cerca()};
+ map.on('moveend',disegna);filtra()}
+const passa=p=>($('fc').value===''||p.c==$('fc').value)&&($('fs').value===''||p.s==$('fs').value)&&($('ft').value===''||p.y==$('ft').value);
+function filtra(){sel=LOC.filter(passa);const n=P.filter(passa).length,f=x=>x.toLocaleString('it-IT');$('conta').textContent=`${f(sel.length)} ROE in mappa, ${f(n-sel.length)} senza posizione`;
+ $('bf').textContent=['fc','fs','ft'].some(i=>$(i).value)?'Filtri attivi':'Filtri';disegna()}
+function disegna(){
+ const z=map.getZoom(),b=map.getBounds().pad(.1),v=sel.filter(p=>b.contains([p.lat,p.lon]));lp.clearLayers();
+ if(z<16&&v.length>150){const g={};for(const p of v){const q=map.project([p.lat,p.lon],z),k=(q.x>>6)+'_'+(q.y>>6);(g[k]??=[]).push(p)}
+  for(const a of Object.values(g)){if(a.length===1){punto(a[0],z);continue}
+   const la=a.reduce((s,p)=>s+p.lat,0)/a.length,lo=a.reduce((s,p)=>s+p.lon,0)/a.length,d=Math.min(54,28+Math.log10(a.length)*9);
+   L.marker([la,lo],{icon:L.divIcon({className:'k',html:a.length,iconSize:[d,d]}),title:a.length+' ROE'}).on('click',()=>map.flyToBounds(L.latLngBounds(a.map(p=>[p.lat,p.lon])),{maxZoom:Math.max(z+2,16),duration:.5})).addTo(lp)}
+ }else{const visti={};for(const p of v){const k=p.lat+','+p.lon;if(visti[k]){visti[k].push(p)}else visti[k]=[p]}for(const a of Object.values(visti))punto(a[0],z,a)}
+ civici(z,b)}
+function punto(p,z,a=[p]){const m=L.circleMarker([p.lat,p.lon],{radius:z>=18?9:z>=16?7:5,color:'#fff',weight:2,fillColor:COL[p.s],fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);scheda(a)}).addTo(lp);
+ if(z>=18)m.bindTooltip(esc(nome(p))+(a.length>1?' +'+(a.length-1):''),{permanent:true,direction:'top',offset:[0,-8],className:'e'})}
+const carica=i=>cache[i]??=fetch(`civici_${String(i).padStart(2,'0')}.bin`).then(r=>{if(!r.ok)throw Error();return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}).then(d=>{const o=[];for(let j=0;j<d.p.length;j+=4){const v=d.v[d.p[j]];o.push({i:v[0],o:v[1],n:d.p[j+1],lon:13+d.p[j+2]/1e6,lat:41+d.p[j+3]/1e6})}return o}).catch(e=>{delete cache[i];throw e});
+let turno=0;async function civici(z,b){const t=++turno;if(z<18){lc.clearLayers();return}
+ const q=META.map((m,i)=>i).filter(i=>b.intersects([[META[i].b[0],META[i].b[1]],[META[i].b[2],META[i].b[3]]]));
+ let r;try{r=await Promise.all(q.map(carica))}catch{msg('Civici non caricati: controlla la connessione.',4000);return}
+ if(t!==turno)return;lc.clearLayers();
+ for(const a of r)for(const c of a)if(b.contains([c.lat,c.lon]))L.circleMarker([c.lat,c.lon],{radius:4,color:'#111',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(c.n),{permanent:true,direction:'right',offset:[4,0],className:'e c'}).on('click',e=>{L.DomEvent.stop(e);civico(c)}).addTo(lc);
+ lp.eachLayer(l=>l.bringToFront?.())}
+
+// ---------- schede ----------
+const link=(la,lo)=>`<div class="r"><a class="p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}">Naviga</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la},${lo}">Street View</a></div>`;
+const X='<button class="x" aria-label="Chiudi">×</button>';
+const mostra=h=>{$('card').innerHTML=X+h;$('card').hidden=false;$('card').scrollTop=0;$('card').querySelector('.x').onclick=chiudi};
+const chiudi=()=>{$('card').hidden=true;lx.clearLayers()};
+function scheda(a){const p=a[0],c=COM[p.c];lx.clearLayers();
+ if(p.lat)L.circleMarker([p.lat,p.lon],{radius:15,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
+ mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>`).join('<hr>')
+ +(p.lat?link(p.lat,p.lon)+'<p class="m" style="margin:10px 0 0"><small>Il punto indica il civico, non il ROE rilevato sul posto.</small></p>':`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`))}
+const lista=v=>v.map(([d,p],i)=>`<button data-i="${i}" style="display:block;width:100%;text-align:left;margin-top:6px;padding:8px 10px"><span class="s s${p.s}"></span><b>${Math.round(d)} m</b> ${esc(nome(p))}<br><small class="m">${esc(p.i)}, ${STATI[p.s]}</small></button>`).join('');
+function civico(c){lx.clearLayers();L.circle([c.lat,c.lon],{radius:RAGGIO,color:'#f1c40f',weight:3,fillOpacity:.08,interactive:false}).addTo(lx);
+ const t=vicini(c.lat,c.lon),v=t.filter(x=>x[0]<=RAGGIO),n=CN[c.i]||['',''];
+ mostra(`<h2>${esc(c.o)} ${esc(c.n)}</h2><div class="m">${esc(n[0])} (${esc(n[1])})</div><p style="margin:10px 0 0"><b>${v.length?v.length+' ROE entro 250 m':'Nessun ROE localizzato entro 250 m'}</b>${!v.length&&t[0]?`<br>Il più vicino è a ${Math.round(t[0][0])} m.`:''}</p>${avviso(c.i)}${lista(v.length?v.slice(0,30):t.slice(0,1))}${v.length>30?`<p class="m">Mostrati i 30 più vicini.</p>`:''}${link(c.lat,c.lon)}`);
+ const w=v.length?v:t;$('card').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=w[b.dataset.i][1];map.setView([p.lat,p.lon],19);scheda([p])})}
+const senza=i=>{const j=COM.findIndex(c=>c[0]===i);return P.reduce((n,p)=>n+(p.c===j&&!p.lat),0)};
+const avviso=i=>{const n=senza(i);return n?`<p class="m" style="margin:6px 0 0"><small>In questo comune altri ${n.toLocaleString('it-IT')} ROE non hanno posizione e non sono conteggiati.</small></p>`:''};
+map.on('click',chiudi);
+
+// ---------- ricerca ----------
+let ct;$('q').oninput=()=>{clearTimeout(ct);ct=setTimeout(cerca,180)};
+function cerca(){const t=norm($('q').value).split(' ').filter(Boolean);if(t.join('').length<3){$('ris').innerHTML='';return}
+ const r=[];for(const p of P)if(passa(p)&&t.every(w=>p.z.includes(w))){r.push(p);if(r.length>400)break}
+ r.sort((a,b)=>!!b.lat-!!a.lat);const h=r.slice(0,40);
+ $('ris').innerHTML=h.length?h.map((p,i)=>`<button data-i="${i}"><span class="s s${p.s}"></span><b>${esc(nome(p))}</b><br><small>${esc(p.i)}, ${esc(COM[p.c][1])}${p.lat?'':' · senza posizione'}</small></button>`).join('')+(r.length>40?'<p class="m" style="margin:6px">Ci sono altri risultati: aggiungi il comune o altre cifre.</p>':''):'<p class="m" style="margin:6px">Nessun ROE trovato.</p>';
+ $('ris').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=h[b.dataset.i];$('ris').innerHTML='';$('q').blur();if(p.lat)map.setView([p.lat,p.lon],19);scheda([p])})}
+$('bf').onclick=()=>{const h=$('filtri').hidden=!$('filtri').hidden;$('bf').setAttribute('aria-expanded',!h)};
+$('bb').onclick=()=>{const s=map.hasLayer(sat);map.removeLayer(s?sat:osm);(s?osm:sat).addTo(map);if(s)osm.bringToBack();$('bb').textContent=s?'Satellite':'Mappa stradale'};
+let io;$('bg').onclick=()=>{msg('Ricerca posizione…');map.locate({setView:true,maxZoom:18,enableHighAccuracy:true})};
+map.on('locationfound',e=>{msg('');io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:e.accuracy,weight:1,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map)});
+map.on('locationerror',()=>msg('Posizione non disponibile: attiva la geolocalizzazione per questo sito.',5000));
+
+// ---------- verifica tabella ----------
+$('b250').onclick=()=>$('dv').showModal();$('dv').querySelector('.x').onclick=()=>$('dv').close();
+$('fcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(b);$('tab').value=t.replace(/^\ufeff/,'')};
+function righe(t){const l=t.split(/\r?\n/)[0],s=['\t',';',','].sort((a,b)=>l.split(b).length-l.split(a).length)[0],o=[];let r=[],c='',q=false;
+ for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"'&&!c)q=true;else if(x===s){r.push(c);c=''}else if(x==='\n'){r.push(c);o.push(r);r=[];c=''}else if(x!=='\r')c+=x}
+ r.push(c);o.push(r);return o.filter(r=>r.some(c=>c.trim()))}
+const nc=(n,e)=>{const m=(norm(n)+' '+norm(e)).trim().match(/^0*(\d+)\s*(.*)$/);return m?m[1]+'/'+m[2].replace(/ /g,''):''};
+$('go').onclick=async()=>{const R=righe($('tab').value);if(R.length<2){$('esito').innerHTML='<p class="err">Incolla l\'intestazione e almeno una riga.</p>';return}
+ const h=R[0].map(norm),f=(...a)=>h.findIndex(x=>a.some(w=>x===w||x.startsWith(w+' '))),kc=f('COMUNE','CITTA'),kv=f('VIA','INDIRIZZO','STRADA','ODONIMO'),kn=f('CIVICO','NUMERO','N'),ke=f('ESPONENTE','BARRATO','ESP');
+ if(kc<0||kv<0){$('esito').innerHTML='<p class="err">Mancano le colonne Comune e Via nella prima riga.</p>';return}
+ $('go').disabled=true;$('esito').innerHTML='<p>Verifica in corso…</p>';
+ try{const nomi={};for(const[i,c]of Object.entries(CN))nomi[norm(c[0])]=i;nomi.POPOLI=nomi['POPOLI TERME'];const mappe={};esiti=[];
+ for(const r of R.slice(1)){const g=k=>k<0?'':(r[k]??'').trim(),ist=nomi[norm(g(kc).replace(/\(\w\w\)\s*$/,''))];let via=g(kv),n=g(kn);const e={r,com:g(kc),via,n:n+(g(ke)?'/'+g(ke):'')};esiti.push(e);
+  if(kn<0||!n){const m=via.match(/^(.*?)[,\s]+(\d+\s*\/?\s*\w{0,3})$/);if(m){via=m[1];n=m[2]}}
+  if(!ist){e.x='Non verificabile: comune non riconosciuto';continue}e.ist=ist;
+  if(!mappe[ist]){const m=mappe[ist]=new Map();for(const a of await Promise.all(META.map((_,i)=>i).filter(i=>META[i].c.includes(ist)).map(carica)))for(const c of a)if(c.i===ist){const k=norm(c.o)+'|'+nc(c.n,'');m.has(k)?m.get(k).push(c):m.set(k,[c])}}
+  const num=nc(n,g(ke));if(!num){e.x='Non verificabile: civico mancante o non leggibile';continue}
+  const v=mappe[ist].get(norm(via)+'|'+num);if(!v){e.x='Non verificabile: civico non trovato o senza posizione';continue}
+  if(v.some(c=>dist(v[0].lat,v[0].lon,c.lat,c.lon)>30)){e.x='Non verificabile: più civici uguali in punti diversi';continue}
+  e.c=v[0];const t=vicini(e.c.lat,e.c.lon),w=t.filter(x=>x[0]<=RAGGIO);e.q=w.length;e.v=t[0];e.l=w;e.x=w.length?'ROE presenti':'Nessun ROE localizzato entro 250 m'}
+ const ok=esiti.filter(e=>e.q).length,nv=esiti.filter(e=>!e.c).length;
+ $('esito').innerHTML=`<p><b>${ok} civici con ROE, ${esiti.length-ok-nv} senza, ${nv} non verificabili.</b> "Nessun ROE" non esclude i ROE privi di posizione.</p><div class="sc"><table><tr><th>Civico</th><th>Esito</th><th>ROE più vicino</th><th></th></tr>${esiti.map((e,i)=>`<tr><td>${esc(e.via)} ${esc(e.n)}<br><span class="m">${esc(e.com)}</span></td><td>${e.q?e.q+' ROE entro 250 m':esc(e.x)}${e.c?`<br><span class="m">${senza(e.ist)} senza posizione nel comune</span>`:''}</td><td>${e.v?esc(nome(e.v[1]))+'<br>'+Math.round(e.v[0])+' m':''}</td><td>${e.c?`<button data-i="${i}">Vedi</button>`:''}</td></tr>`).join('')}</table></div>`;
+ $('esito').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const c=esiti[b.dataset.i].c;$('dv').close();map.setView([c.lat,c.lon],17);civico(c)});$('dl').hidden=false
+ }catch{$('esito').innerHTML='<p class="err">Verifica interrotta: controlla la connessione e riprova.</p>'}$('go').disabled=false};
+$('dl').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},m=[['Comune','Via','Civico','Esito','ROE entro 250 m','ROE più vicino','Stato','Distanza m','Elenco ROE (metri)','ROE senza posizione nel comune']];
+ for(const e of esiti)m.push([e.com,e.via,e.n,e.x,e.c?e.q:'',e.v?nome(e.v[1]):'',e.v?STATI[e.v[1].s]:'',e.v?Math.round(e.v[0]):'',(e.l||[]).map(x=>nome(x[1])+' ('+Math.round(x[0])+')').join(' | '),e.ist?senza(e.ist):'']);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+m.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='verifica_250m.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+}</script></body></html>
