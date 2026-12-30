@@ -23,8 +23,8 @@ input,select,textarea{border:1px solid #b9c5bf;border-radius:8px;padding:10px 12
 #side{position:absolute;z-index:900;right:10px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;gap:8px}
 #side button{box-shadow:0 2px 8px #0004}
 #card{position:absolute;z-index:1100;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:480px;max-height:62vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 2px 20px #0006;padding:14px}
-#card h2,dialog h2{margin:0 44px 2px 0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
-#card .x,dialog .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;font-size:24px}
+#card h2{margin:0 44px 2px 0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+#card .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;font-size:24px}
 #card a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;text-decoration:none;border:1px solid var(--act);color:var(--act);font-weight:600}
 #card a.p{background:var(--act);color:#fff}#card .r{margin-top:12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
@@ -37,26 +37,21 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{c
 #login form{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:380px;display:grid;gap:12px}#login h1{margin:0;font-size:26px;line-height:1.15}
 #login label.q{display:flex;gap:10px;align-items:center}#login .q input{width:22px;min-height:22px}
 .err{color:#a93226;font-weight:600;margin:0}
-dialog{border:0;border-radius:14px;padding:18px;width:min(860px,calc(100vw - 20px));max-height:90vh;overflow:auto}dialog::backdrop{background:#0007}
-textarea{min-height:130px;white-space:pre;overflow:auto;font-size:15px}
-.sc{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}td button{min-height:36px;padding:0 10px}
+textarea{min-height:96px;resize:vertical}
+.n{border-left:4px solid #d35400;background:#fdf3ec;padding:8px 10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.n small{display:block;color:var(--mut)}
+#card form{display:grid;gap:8px;margin-top:12px}#card .w{width:100%;margin-top:8px;border-color:#b04500;color:#b04500;font-weight:600}
 #msg{position:absolute;z-index:950;left:10px;bottom:calc(28px + env(safe-area-inset-bottom));background:#fff;border-radius:8px;padding:6px 10px;font-size:14px;box-shadow:0 1px 6px #0004}
 .leaflet-control-attribution{font-size:10px}
 </style></head><body>
 <div id="map"></div>
 <div id="top" hidden>
- <div class="r"><input id="q" type="search" autocomplete="off" placeholder="Codice ROE o indirizzo" aria-label="Cerca un ROE per codice o indirizzo"><button id="bf" class="f" aria-expanded="false">Filtri</button></div>
+ <div class="r"><input id="q" type="search" autocomplete="off" placeholder="Codice, distributore o indirizzo" aria-label="Cerca un ROE per codice o indirizzo"><button id="bf" class="f" aria-expanded="false">Filtri</button></div>
  <div id="filtri" hidden><select id="fc" aria-label="Comune"></select><div class="r"><select id="fs" aria-label="Stato"><option value="">Tutti gli stati</option><option value="1">Connesso</option><option value="2">Non connesso</option><option value="3">Inesistente</option></select><select id="ft" aria-label="Tipo"></select></div><div id="conta" class="m"></div></div>
  <div id="ris"></div>
 </div>
 <div id="msg" hidden role="status"></div>
-<div id="side" hidden><button id="b250">Verifica 250 m</button><button id="bb">Mappa stradale</button><button id="bg">Dove sono</button></div>
+<div id="side" hidden><button id="bb">Mappa stradale</button><button id="bg">Dove sono</button></div>
 <div id="card" hidden></div>
-<dialog id="dv"><button class="x" aria-label="Chiudi">×</button><h2>Verifica ROE entro 250 metri</h2>
-<p class="m">Copia le righe da Excel e incollale qui, oppure carica un CSV. Colonne, con intestazione: Comune, Via, Civico, Esponente (facoltativa). La distanza è in linea d'aria.</p>
-<textarea id="tab" aria-label="Tabella dei civici" placeholder="Comune&#9;Via&#9;Civico&#9;Esponente"></textarea>
-<div class="r" style="margin-top:10px;flex-wrap:wrap"><input id="fcsv" type="file" accept=".csv,.txt" aria-label="Carica CSV" style="flex:1 1 220px"><button id="go" class="p f">Verifica</button><button id="dl" class="f" hidden>Scarica esito</button></div>
-<div id="esito" aria-live="polite"></div></dialog>
 <div id="login"><form><h1>Mappa ROE Abruzzo</h1><p class="m" style="margin:0">Inserisci il codice di accesso ricevuto.</p>
 <input id="cod" type="password" autocomplete="off" aria-label="Codice di accesso" placeholder="Codice di accesso"><label class="q"><input id="ric" type="checkbox">Ricorda su questo dispositivo</label>
 <button class="p" id="entra">Entra</button><p class="err" id="lerr" role="alert"></p></form></div>
@@ -66,7 +61,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
 const STATI=['Non indicato','Connesso','Non connesso','Inesistente'],COL=['#7f8c8d','#1e8449','#d35400','#7b241c'];
 const ESITI=['','Indirizzo non trovato nell\'archivio civici','Molise: fuori dall\'archivio usato','SNC, km o civico non leggibile','Civico senza posizione in archivio','Più civici possibili','Civico da verificare','Indirizzo mancante'];
-const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],esiti=[];
+const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],KEY=null,CFG=null,NOTE={};
 const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:21}).setView([42.25,13.95],9);
 const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const sat=L.layerGroup([L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Immagini &copy; Esri, Maxar, Earthstar Geographics'}),L.tileLayer(esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21}),L.tileLayer(esri+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21})]);
@@ -82,16 +77,16 @@ let mt;const msg=(t,ms)=>{clearTimeout(mt);$('msg').textContent=t;$('msg').hidde
 async function apri(code){
  const b=new Uint8Array(await(await fetch('pte.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('rete');return r})).arrayBuffer());
  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
- const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);KEY=key;
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));
  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
 async function entra(code,ric){
  code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');$('lerr').textContent='';$('entra').disabled=true;$('entra').textContent='Apertura in corso…';
  try{const d=await apri(code);
-  COM=d.comuni;TIPI=d.tipi;P=d.pte.map(a=>({k:a[0],n:a[1],t:a[2],c:a[3],i:a[4],s:a[5],y:a[6],e:a[7],lon:a[8],lat:a[9],z:norm(a[0]+' '+a[1]+' '+a[2]+' '+a[4]+' '+COM[a[3]][1])}));LOC=P.filter(p=>p.lat);
+  COM=d.comuni;TIPI=d.tipi;P=d.pte.map(a=>({k:a[0],n:a[1],t:a[2],c:a[3],i:a[4],s:a[5],y:a[6],e:a[7],d:a[8],lon:a[9],lat:a[10],z:norm(a[0]+' '+a[8]+' '+a[1]+' '+a[2]+' '+a[4]+' '+COM[a[3]][1])}));LOC=P.filter(p=>p.lat);
   try{ric?localStorage.setItem('roe_codice',code):localStorage.removeItem('roe_codice')}catch{}
   const j=u=>fetch(u).then(r=>{if(!r.ok)throw Error('rete');return r.json()});[CN,META]=await Promise.all([j('comuni.json'),j('civici_indice.json')]);
-  $('login').remove();$('top').hidden=$('side').hidden=false;init()
+  await avvioNote();$('login').remove();$('top').hidden=$('side').hidden=false;init()
  }catch(e){try{localStorage.removeItem('roe_codice')}catch{}
   $('lerr').textContent=e.name==='OperationError'?'Codice non corretto.':'Dati non caricati. Controlla la connessione e riprova.';$('entra').disabled=false;$('entra').textContent='Entra'}}
 $('login').querySelector('form').onsubmit=e=>{e.preventDefault();entra($('cod').value,$('ric').checked)};
@@ -129,11 +124,27 @@ let turno=0;async function civici(z,b){const t=++turno;if(z<18){lc.clearLayers()
 const link=(la,lo)=>`<div class="r"><a class="p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}">Naviga</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la},${lo}">Street View</a></div>`;
 const X='<button class="x" aria-label="Chiudi">×</button>';
 const mostra=h=>{$('card').innerHTML=X+h;$('card').hidden=false;$('card').scrollTop=0;$('card').querySelector('.x').onclick=chiudi};
-const chiudi=()=>{$('card').hidden=true;lx.clearLayers()};
+const chiudi=()=>{$('card').hidden=true;aperta=null;lx.clearLayers()};
 function scheda(a){const p=a[0],c=COM[p.c];lx.clearLayers();
  if(p.lat)L.circleMarker([p.lat,p.lon],{radius:15,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
- mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>`).join('<hr>')
- +(p.lat?link(p.lat,p.lon)+'<p class="m" style="margin:10px 0 0"><small>Il punto indica il civico, non il ROE rilevato sul posto.</small></p>':`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`))}
+ mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Distributore</dt><dd>${esc(p.d||'non indicato')}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>${note(p)}${a.length>1?segna(p):''}`).join('<hr>')
+ +(p.lat?link(p.lat,p.lon)+(a.length>1?'':segna(p))+'<p class="m" style="margin:10px 0 0"><small>Il punto indica il civico, non il ROE rilevato sul posto.</small></p>':`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`)+(a.length>1||p.lat?'':segna(p)));
+ $('card').querySelectorAll('.w').forEach(b=>b.onclick=()=>modulo(b,a));aperta=a}
+
+// ---------- segnalazioni ----------
+let aperta=null;
+async function avvioNote(){try{const q=await fetch('cfg.bin',{cache:'no-cache'});if(!q.ok)return;const b=new Uint8Array(await q.arrayBuffer());
+ CFG=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))));leggiNote()}catch{CFG=null}}
+async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
+const note=p=>(NOTE[p.k]||[]).map(n=>`<div class="n"><small>Segnalazione del ${esc(n.d)}${n.a?', '+esc(n.a):''}</small>${esc(n.n)}</div>`).join('');
+const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button>`:'';
+function modulo(b,a){const p=a.find(x=>x.k===b.dataset.k),f=document.createElement('form');let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}
+ f.innerHTML='<label for="nt"><b>Che problema c\'è?</b></label><textarea id="nt" maxlength="1000" required></textarea><label for="nn">Il tuo nome (facoltativo)</label><input id="nn" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Annulla</button></div><p class="err" role="alert"></p>';
+ b.replaceWith(f);$('nn').value=chi;$('nt').focus();f.scrollIntoView({block:'nearest'});const [ok,no]=f.querySelectorAll('button'),er=f.querySelector('.err');no.onclick=()=>scheda(a);
+ f.onsubmit=async e=>{e.preventDefault();const n=$('nt').value.trim(),chi=$('nn').value.trim();if(!n)return;ok.disabled=true;ok.textContent='Invio…';er.textContent='';
+  try{const r=await(await fetch(CFG.url,{method:'POST',body:JSON.stringify({t:CFG.t,k:p.k,roe:nome(p),dis:p.d,ind:p.i+', '+COM[p.c][1],pos:p.lat?p.lat+','+p.lon:'',a:chi,n})})).json();if(!r.ok)throw 0;
+   try{localStorage.setItem('roe_nome',chi)}catch{}(NOTE[p.k]??=[]).unshift(r.nota);if(aperta===a&&!$('card').hidden)scheda(a);msg(r.mail?'Segnalazione inviata.':'Segnalazione salvata, ma email non inviata.',5000)}
+  catch{er.textContent='Non inviata. Controlla la connessione e riprova: il testo è ancora qui.';ok.disabled=false;ok.textContent='Invia'}}}
 const lista=v=>v.map(([d,p],i)=>`<button data-i="${i}" style="display:block;width:100%;text-align:left;margin-top:6px;padding:8px 10px"><span class="s s${p.s}"></span><b>${Math.round(d)} m</b> ${esc(nome(p))}<br><small class="m">${esc(p.i)}, ${STATI[p.s]}</small></button>`).join('');
 function civico(c){lx.clearLayers();L.circle([c.lat,c.lon],{radius:RAGGIO,color:'#f1c40f',weight:3,fillOpacity:.08,interactive:false}).addTo(lx);
  const t=vicini(c.lat,c.lon),v=t.filter(x=>x[0]<=RAGGIO),n=CN[c.i]||['',''];
@@ -141,7 +152,7 @@ function civico(c){lx.clearLayers();L.circle([c.lat,c.lon],{radius:RAGGIO,color:
  const w=v.length?v:t;$('card').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=w[b.dataset.i][1];map.setView([p.lat,p.lon],19);scheda([p])})}
 const senza=i=>{const j=COM.findIndex(c=>c[0]===i);return P.reduce((n,p)=>n+(p.c===j&&!p.lat),0)};
 const avviso=i=>{const n=senza(i);return n?`<p class="m" style="margin:6px 0 0"><small>In questo comune altri ${n.toLocaleString('it-IT')} ROE non hanno posizione e non sono conteggiati.</small></p>`:''};
-map.on('click',chiudi);
+map.on('click',()=>{if(!$('card').querySelector('form'))chiudi()});
 
 // ---------- ricerca ----------
 let ct;$('q').oninput=()=>{clearTimeout(ct);ct=setTimeout(cerca,180)};
@@ -156,31 +167,4 @@ let io;$('bg').onclick=()=>{msg('Ricerca posizione…');map.locate({enableHighAc
 map.on('locationfound',e=>{msg('');io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:RAGGIO,color:'#2e9bff',weight:3,fillColor:'#2e9bff',fillOpacity:.16,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(e.latlng.toBounds(RAGGIO*2),{padding:[6,6]});if(e.accuracy>50)msg('Posizione approssimata: precisione '+Math.round(e.accuracy)+' m',6000)});
 map.on('locationerror',()=>msg('Posizione non disponibile: attiva la geolocalizzazione per questo sito.',5000));
 
-// ---------- verifica tabella ----------
-$('b250').onclick=()=>$('dv').showModal();$('dv').querySelector('.x').onclick=()=>$('dv').close();
-$('fcsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(b);$('tab').value=t.replace(/^\ufeff/,'')};
-function righe(t){const l=t.split(/\r?\n/)[0],s=['\t',';',','].sort((a,b)=>l.split(b).length-l.split(a).length)[0],o=[];let r=[],c='',q=false;
- for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"'&&!c)q=true;else if(x===s){r.push(c);c=''}else if(x==='\n'){r.push(c);o.push(r);r=[];c=''}else if(x!=='\r')c+=x}
- r.push(c);o.push(r);return o.filter(r=>r.some(c=>c.trim()))}
-const nc=(n,e)=>{const m=(norm(n)+' '+norm(e)).trim().match(/^0*(\d+)\s*(.*)$/);return m?m[1]+'/'+m[2].replace(/ /g,''):''};
-$('go').onclick=async()=>{const R=righe($('tab').value);if(R.length<2){$('esito').innerHTML='<p class="err">Incolla l\'intestazione e almeno una riga.</p>';return}
- const h=R[0].map(norm),f=(...a)=>h.findIndex(x=>a.some(w=>x===w||x.startsWith(w+' '))),kc=f('COMUNE','CITTA'),kv=f('VIA','INDIRIZZO','STRADA','ODONIMO'),kn=f('CIVICO','NUMERO','N'),ke=f('ESPONENTE','BARRATO','ESP');
- if(kc<0||kv<0){$('esito').innerHTML='<p class="err">Mancano le colonne Comune e Via nella prima riga.</p>';return}
- $('go').disabled=true;$('esito').innerHTML='<p>Verifica in corso…</p>';
- try{const nomi={};for(const[i,c]of Object.entries(CN))nomi[norm(c[0])]=i;nomi.POPOLI=nomi['POPOLI TERME'];const mappe={};esiti=[];
- for(const r of R.slice(1)){const g=k=>k<0?'':(r[k]??'').trim(),ist=nomi[norm(g(kc).replace(/\(\w\w\)\s*$/,''))];let via=g(kv),n=g(kn);const e={r,com:g(kc),via,n:n+(g(ke)?'/'+g(ke):'')};esiti.push(e);
-  if(kn<0||!n){const m=via.match(/^(.*?)[,\s]+(\d+\s*\/?\s*\w{0,3})$/);if(m){via=m[1];n=m[2]}}
-  if(!ist){e.x='Non verificabile: comune non riconosciuto';continue}e.ist=ist;
-  if(!mappe[ist]){const m=mappe[ist]=new Map();for(const a of await Promise.all(META.map((_,i)=>i).filter(i=>META[i].c.includes(ist)).map(carica)))for(const c of a)if(c.i===ist){const k=norm(c.o)+'|'+nc(c.n,'');m.has(k)?m.get(k).push(c):m.set(k,[c])}}
-  const num=nc(n,g(ke));if(!num){e.x='Non verificabile: civico mancante o non leggibile';continue}
-  const v=mappe[ist].get(norm(via)+'|'+num);if(!v){e.x='Non verificabile: civico non trovato o senza posizione';continue}
-  if(v.some(c=>dist(v[0].lat,v[0].lon,c.lat,c.lon)>30)){e.x='Non verificabile: più civici uguali in punti diversi';continue}
-  e.c=v[0];const t=vicini(e.c.lat,e.c.lon),w=t.filter(x=>x[0]<=RAGGIO);e.q=w.length;e.v=t[0];e.l=w;e.x=w.length?'ROE presenti':'Nessun ROE localizzato entro 250 m'}
- const ok=esiti.filter(e=>e.q).length,nv=esiti.filter(e=>!e.c).length;
- $('esito').innerHTML=`<p><b>${ok} civici con ROE, ${esiti.length-ok-nv} senza, ${nv} non verificabili.</b> "Nessun ROE" non esclude i ROE privi di posizione.</p><div class="sc"><table><tr><th>Civico</th><th>Esito</th><th>ROE più vicino</th><th></th></tr>${esiti.map((e,i)=>`<tr><td>${esc(e.via)} ${esc(e.n)}<br><span class="m">${esc(e.com)}</span></td><td>${e.q?e.q+' ROE entro 250 m':esc(e.x)}${e.c?`<br><span class="m">${senza(e.ist)} senza posizione nel comune</span>`:''}</td><td>${e.v?esc(nome(e.v[1]))+'<br>'+Math.round(e.v[0])+' m':''}</td><td>${e.c?`<button data-i="${i}">Vedi</button>`:''}</td></tr>`).join('')}</table></div>`;
- $('esito').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const c=esiti[b.dataset.i].c;$('dv').close();map.setView([c.lat,c.lon],17);civico(c)});$('dl').hidden=false
- }catch{$('esito').innerHTML='<p class="err">Verifica interrotta: controlla la connessione e riprova.</p>'}$('go').disabled=false};
-$('dl').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},m=[['Comune','Via','Civico','Esito','ROE entro 250 m','ROE più vicino','Stato','Distanza m','Elenco ROE (metri)','ROE senza posizione nel comune']];
- for(const e of esiti)m.push([e.com,e.via,e.n,e.x,e.c?e.q:'',e.v?nome(e.v[1]):'',e.v?STATI[e.v[1].s]:'',e.v?Math.round(e.v[0]):'',(e.l||[]).map(x=>nome(x[1])+' ('+Math.round(x[0])+')').join(' | '),e.ist?senza(e.ist):'']);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+m.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='verifica_250m.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
 }</script></body></html>
