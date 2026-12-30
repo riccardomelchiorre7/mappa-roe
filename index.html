@@ -136,7 +136,8 @@ let aperta=null;
 async function avvioNote(){try{const q=await fetch('cfg.bin',{cache:'no-cache'});if(!q.ok)return;const b=new Uint8Array(await q.arrayBuffer());
  CFG=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))));leggiNote()}catch{CFG=null}}
 async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
-const note=p=>(NOTE[p.k]||[]).map(n=>`<div class="n"><small>Segnalazione del ${esc(n.d)}${n.a?', '+esc(n.a):''}</small>${esc(n.n)}</div>`).join('');
+const quando=d=>{if(/^\d\d\//.test(d))return d;const t=new Date(String(d).replace(/\s*\(.*$/,''));return isNaN(t)?d:t.toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','')};
+const note=p=>(NOTE[p.k]||[]).map(n=>`<div class="n"><small>Segnalazione del ${esc(quando(n.d))}${n.a?', '+esc(n.a):''}</small>${esc(n.n)}</div>`).join('');
 const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button>`:'';
 function modulo(b,a){const p=a.find(x=>x.k===b.dataset.k),f=document.createElement('form');let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}
  f.innerHTML='<label for="nt"><b>Che problema c\'è?</b></label><textarea id="nt" maxlength="1000" required></textarea><label for="nn">Il tuo nome (facoltativo)</label><input id="nn" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Annulla</button></div><p class="err" role="alert"></p>';
