@@ -24,7 +24,7 @@ input,select,textarea{border:1px solid #b9c5bf;border-radius:8px;padding:10px 12
 #side button{box-shadow:0 2px 8px #0004}
 #card{position:absolute;z-index:1100;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:480px;max-height:62vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 2px 20px #0006;padding:14px}
 #card h2{margin:0 44px 2px 0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
-#card .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;font-size:24px}
+#card .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;font-size:24px;background:none}
 #card a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;text-decoration:none;border:1px solid var(--act);color:var(--act);font-weight:600}
 #card a.p{background:var(--act);color:#fff}#card .r{margin-top:12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
@@ -39,7 +39,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{c
 .err{color:#a93226;font-weight:600;margin:0}
 textarea{min-height:96px;resize:vertical}
 .n{border-left:4px solid #d35400;background:#fdf3ec;padding:8px 10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.n small{display:block;color:var(--mut)}
-#card form{display:grid;gap:8px;margin-top:12px}#card .w{width:100%;margin-top:8px;border-color:#b04500;color:#b04500;font-weight:600}
+#card form{display:grid;gap:8px;margin-top:12px}#card .w,#card .v{width:100%;margin-top:8px;border-color:#b04500;color:#b04500;font-weight:600}#card .v{border-color:#a3106b;color:#a3106b}#card .n a{margin-top:8px;border-color:#a3106b;color:#a3106b;background:#fff}
+.cp{display:grid;place-items:center}.cp i{width:26px;height:26px;border-radius:50%;background:#e0249a;border:3px solid #fff;box-shadow:0 0 0 2px #e0249a,0 2px 8px #000a}
 #msg{position:absolute;z-index:950;left:10px;bottom:calc(28px + env(safe-area-inset-bottom));background:#fff;border-radius:8px;padding:6px 10px;font-size:14px;box-shadow:0 1px 6px #0004}
 #mira{position:absolute;left:50%;top:50%;z-index:890;width:44px;height:44px;margin:-22px;pointer-events:none;border:3px solid #6c3483;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}
 #mira::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#6c3483;box-shadow:0 0 0 2px #fff}
@@ -65,7 +66,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
 const STATI=['Non indicato','Connesso','Non connesso','Inesistente'],COL=['#7f8c8d','#1e8449','#d35400','#7b241c'];
 const ESITI=['','Indirizzo non trovato nell\'archivio civici','Molise: fuori dall\'archivio usato','SNC, km o civico non leggibile','Civico senza posizione in archivio','Più civici possibili','Civico da verificare','Indirizzo mancante'];
-const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],KEY=null,CFG=null,NOTE={},OGG=[],posa=false;
+const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],KEY=null,CFG=null,NOTE={},OGG=[],MOV=[],posa=null;const FUX='#e0249a';
 const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:21}).setView([42.25,13.95],9);
 const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const sat=L.layerGroup([L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Immagini &copy; Esri, Maxar, Earthstar Geographics'}),L.tileLayer(esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21}),L.tileLayer(esri+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21})]);
@@ -113,36 +114,40 @@ function disegna(){
    const la=a.reduce((s,p)=>s+p.lat,0)/a.length,lo=a.reduce((s,p)=>s+p.lon,0)/a.length,d=Math.min(54,28+Math.log10(a.length)*9);
    L.marker([la,lo],{icon:L.divIcon({className:'k',html:a.length,iconSize:[d,d]}),title:a.length+' ROE'}).on('click',()=>map.flyToBounds(L.latLngBounds(a.map(p=>[p.lat,p.lon])),{maxZoom:Math.max(z+2,16),duration:.5})).addTo(lp)}
  }else{const visti={};for(const p of v){const k=p.lat+','+p.lon;if(visti[k]){visti[k].push(p)}else visti[k]=[p]}for(const a of Object.values(visti))punto(a[0],z,a)}
+ if(z>=15)for(const p of P)if(p.att&&passa(p)&&(b.contains(p.att.q)||p.lat&&b.contains([p.lat,p.lon])))copia(p,z);
  civici(z,b)}
-function punto(p,z,a=[p]){const m=L.circleMarker([p.lat,p.lon],{radius:z>=18?9:z>=16?7:5,color:'#fff',weight:2,fillColor:COL[p.s],fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return map.panTo([p.lat,p.lon]);scheda(a)}).addTo(lp);
+function punto(p,z,a=[p]){const m=L.circleMarker([p.lat,p.lon],{radius:z>=18?9:z>=16?7:5,color:'#fff',weight:2,fillColor:COL[p.s],fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(p.lat,p.lon));scheda(a)}).addTo(lp);
  if(z>=18)m.bindTooltip(esc(nome(p))+(a.length>1?' +'+(a.length-1):''),{permanent:true,direction:'top',offset:[0,-8],className:'e'})}
+const filo=(p,q,g)=>p.lat&&L.polyline([[p.lat,p.lon],q],{color:FUX,weight:3,dashArray:'6 6',interactive:false}).addTo(g);
+function copia(p,z){filo(p,p.att.q,lp);const m=L.circleMarker(p.att.q,{radius:z>=18?9:7,color:'#fff',weight:2,fillColor:FUX,fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(p.att.q));scheda([p])}).addTo(lp);
+ if(z>=18)m.bindTooltip(esc(nome(p))+' (da approvare)',{permanent:true,direction:'bottom',offset:[0,8],className:'e'})}
 const carica=i=>cache[i]??=fetch(`civici_${String(i).padStart(2,'0')}.bin`).then(r=>{if(!r.ok)throw Error();return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}).then(d=>{const o=[];for(let j=0;j<d.p.length;j+=4){const v=d.v[d.p[j]];o.push({i:v[0],o:v[1],n:d.p[j+1],lon:13+d.p[j+2]/1e6,lat:41+d.p[j+3]/1e6})}return o}).catch(e=>{delete cache[i];throw e});
 let turno=0;async function civici(z,b){const t=++turno;if(z<18){lc.clearLayers();return}
  const q=META.map((m,i)=>i).filter(i=>b.intersects([[META[i].b[0],META[i].b[1]],[META[i].b[2],META[i].b[3]]]));
  let r;try{r=await Promise.all(q.map(carica))}catch{msg('Civici non caricati: controlla la connessione.',4000);return}
  if(t!==turno)return;lc.clearLayers();
- for(const a of r)for(const c of a)if(b.contains([c.lat,c.lon]))L.circleMarker([c.lat,c.lon],{radius:4,color:'#111',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(c.n),{permanent:true,direction:'right',offset:[4,0],className:'e c'}).on('click',e=>{L.DomEvent.stop(e);if(posa)return map.panTo([c.lat,c.lon]);civico(c)}).addTo(lc);
+ for(const a of r)for(const c of a)if(b.contains([c.lat,c.lon]))L.circleMarker([c.lat,c.lon],{radius:4,color:'#111',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(esc(c.n),{permanent:true,direction:'right',offset:[4,0],className:'e c'}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(c.lat,c.lon));civico(c)}).addTo(lc);
  lp.eachLayer(l=>l.bringToFront?.())}
 
 // ---------- schede ----------
 const link=(la,lo)=>`<div class="r"><a class="p" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}">Naviga</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la},${lo}">Street View</a></div>`;
 const X='<button class="x" aria-label="Chiudi">×</button>';
-const mostra=h=>{posa=false;$('mira').hidden=true;$('card').innerHTML=X+h;$('card').hidden=false;$('card').scrollTop=0;$('card').querySelector('.x').onclick=chiudi};
-const chiudi=()=>{posa=false;$('mira').hidden=true;$('card').hidden=true;aperta=null;lx.clearLayers()};
+const mostra=h=>{posa=null;$('mira').hidden=true;$('card').innerHTML=X+h;$('card').hidden=false;$('card').scrollTop=0;$('card').querySelector('.x').onclick=chiudi};
+const chiudi=()=>{posa=null;$('mira').hidden=true;$('card').hidden=true;aperta=null;lx.clearLayers()};
 function scheda(a){const p=a[0],c=COM[p.c];lx.clearLayers();
  if(p.lat)L.circleMarker([p.lat,p.lon],{radius:15,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
- mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Distributore</dt><dd>${esc(p.d||'non indicato')}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>${note(p)}${a.length>1?segna(p):''}`).join('<hr>')
- +(p.lat?link(p.lat,p.lon)+(a.length>1?'':segna(p))+'<p class="m" style="margin:10px 0 0"><small>Il punto indica il civico, non il ROE rilevato sul posto.</small></p>':`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`)+(a.length>1||p.lat?'':segna(p)));
- $('card').querySelectorAll('.w').forEach(b=>b.onclick=()=>modulo(b,a));aperta=a}
+ mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Distributore</dt><dd>${esc(p.d||'non indicato')}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>${proposta(p)}${note(p)}${a.length>1?segna(p):''}`).join('<hr>')
+ +(p.lat?link(p.lat,p.lon)+(a.length>1?'':segna(p))+`<p class="m" style="margin:10px 0 0"><small>${p.app?'Posizione corretta e approvata il '+esc(quando(p.app.q||p.app.d))+'.':'Il punto indica il civico, non il ROE rilevato sul posto.'}</small></p>`:`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`)+(a.length>1||p.lat?'':segna(p)));
+ $('card').querySelectorAll('.w').forEach(b=>b.onclick=()=>modulo(b,a));$('card').querySelectorAll('.v').forEach(b=>b.onclick=()=>sposta(a.find(x=>x.k===b.dataset.k)));aperta=a}
 
 // ---------- segnalazioni ----------
 let aperta=null;
 async function avvioNote(){try{const q=await fetch('cfg.bin',{cache:'no-cache'});if(!q.ok)return;const b=new Uint8Array(await q.arrayBuffer());
  CFG=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))));leggiNote()}catch{CFG=null}}
-async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;OGG=r.ogg||[];oggetti();if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
+async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;OGG=r.ogg||[];MOV=r.mov||[];oggetti();applica();if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
 const quando=d=>{if(/^\d\d\//.test(d))return d;const t=new Date(String(d).replace(/\s*\(.*$/,''));return isNaN(t)?d:t.toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','')};
 const note=p=>(NOTE[p.k]||[]).map(n=>`<div class="n"><small>Segnalazione del ${esc(quando(n.d))}${n.a?', '+esc(n.a):''}</small>${esc(n.n)}</div>`).join('');
-const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button>`:'';
+const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button><button class="v" data-k="${esc(p.k)}">${p.lat?'Modifica la posizione':'Indica la posizione'}</button>`:'';
 function modulo(b,a){const p=a.find(x=>x.k===b.dataset.k),f=document.createElement('form');let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}
  f.innerHTML='<label for="nt"><b>Che problema c\'è?</b></label><textarea id="nt" maxlength="1000" required></textarea><label for="nn">Il tuo nome (facoltativo)</label><input id="nn" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Annulla</button></div><p class="err" role="alert"></p>';
  b.replaceWith(f);$('nn').value=chi;$('nt').focus();f.scrollIntoView({block:'nearest'});const [ok,no]=f.querySelectorAll('button'),er=f.querySelector('.err');no.onclick=()=>scheda(a);
@@ -157,17 +162,17 @@ function civico(c){lx.clearLayers();L.circle([c.lat,c.lon],{radius:RAGGIO,color:
  const w=v.length?v:t;$('card').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=w[b.dataset.i][1];map.setView([p.lat,p.lon],19);scheda([p])})}
 const senza=i=>{const j=COM.findIndex(c=>c[0]===i);return P.reduce((n,p)=>n+(p.c===j&&!p.lat),0)};
 const avviso=i=>{const n=senza(i);return n?`<p class="m" style="margin:6px 0 0"><small>In questo comune altri ${n.toLocaleString('it-IT')} ROE non hanno posizione e non sono conteggiati.</small></p>`:''};
-map.on('click',e=>{if(posa)return map.panTo(e.latlng);if(!$('card').querySelector('form,.tieni'))chiudi()});
+map.on('click',e=>{if(posa)return posa(e.latlng);if(!$('card').querySelector('form,.tieni'))chiudi()});
 
 // ---------- oggetti sulla mappa ----------
 const TO={'ROE mancante':'ROE',Pozzetto:'PZ',Palo:'PL',Armadio:'AR',Ostacolo:'OS',Cantiere:'CA',Altro:'?'},ll=o=>o.p.split(',').map(Number);
-function oggetti(){lg.clearLayers();const g=map.getZoom()>=14,d=g?30:14;for(const o of OGG)L.marker(ll(o),{icon:L.divIcon({className:'o',html:g?TO[o.y]||'?':'',iconSize:[d,d]}),title:o.y,zIndexOffset:500}).on('click',()=>{if(posa)return map.panTo(ll(o));oggetto(o)}).addTo(lg)}
+function oggetti(){lg.clearLayers();const g=map.getZoom()>=14,d=g?30:14;for(const o of OGG)L.marker(ll(o),{icon:L.divIcon({className:'o',html:g?TO[o.y]||'?':'',iconSize:[d,d]}),title:o.y,zIndexOffset:500}).on('click',()=>{if(posa)return posa(L.latLng(ll(o)));oggetto(o)}).addTo(lg)}
 const corpo=o=>`<div class="n" style="border-color:#6c3483;background:#f6f0f9"><small>${esc(quando(o.d))}${o.a?', '+esc(o.a):''}</small>${esc(o.n)}</div>`;
 const segno=p=>{lx.clearLayers();L.circleMarker(p,{radius:20,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx)};
 function oggetto(o){aperta=null;segno(ll(o));mostra(`<h2>${esc(o.y)}</h2>${corpo(o)}${link(...ll(o))}`)}
 $('ba').onclick=()=>scegli();
-function scegli(){aperta=null;lx.clearLayers();mostra('<h2>Scegli il punto</h2><p class="m" style="margin:4px 0 0">Tocca il punto o sposta la mappa fino a portarlo sotto il mirino.</p><div class="r"><button id="po">La mia posizione</button><button id="pc" class="p">Conferma il punto</button></div>');
- posa=true;$('mira').hidden=false;$('po').onclick=()=>$('bg').onclick();
+function scegli(){aperta=null;lx.clearLayers();mostra('<h2>Scegli il punto</h2><p class="m" style="margin:4px 0 0">Tocca il punto o sposta la mappa fino a portarlo sotto il mirino.</p><div class="r"><button id="po">La mia posizione</button><button id="pc" class="p">Conferma</button></div>');
+ posa=q=>map.panTo(q);$('mira').hidden=false;$('po').onclick=()=>$('bg').onclick();
  $('pc').onclick=()=>{if(map.getZoom()<17){msg('Avvicina la mappa per essere preciso.',4000);map.setZoom(17);return}proponi(map.getCenter())}}
 function proponi(c){let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}segno(c);
  mostra(`<h2>Aggiungi sulla mappa</h2><form><label for="oy"><b>Che cosa c'è?</b></label><select id="oy" required><option value="">Scegli il tipo</option>${Object.keys(TO).map(t=>`<option>${t}</option>`).join('')}</select><label for="on">Descrizione</label><textarea id="on" maxlength="1000" required></textarea><label for="oa">Il tuo nome (facoltativo)</label><input id="oa" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Cambia punto</button></div><p class="err" role="alert"></p></form>`);
@@ -178,16 +183,53 @@ function proponi(c){let chi='';try{chi=localStorage.getItem('roe_nome')||''}catc
   catch{er.textContent='Non inviato. Controlla la connessione e riprova: il testo è ancora qui.';ok.disabled=false;ok.textContent='Invia'}}}
 const posta=async o=>(await fetch(CFG.url,{method:'POST',body:JSON.stringify({t:CFG.t,...o})})).json();
 
+// ---------- posizione dei ROE ----------
+const metri=(p,q)=>Math.round(dist(p.lat,p.lon,q[0],q[1])),mt_=m=>m.toLocaleString('it-IT')+' m';
+function applica(){const K={};for(const p of P){if(p.or){[p.lat,p.lon]=p.or;p.or=p.app=null}p.att=null;K[p.k]=p}
+ for(const m of MOV){const p=K[m.k],q=ll(m);if(!p||!q[0])continue;m.s.toLowerCase()==='approvato'?p.app=m:p.att={...m,q}}
+ for(const m of MOV){const p=K[m.k];if(p?.app===m){p.or=[p.lat,p.lon];[p.lat,p.lon]=ll(m)}}
+ LOC=P.filter(p=>p.lat);filtra()}
+const proposta=p=>{const m=p.att;return m?`<div class="n" style="border-color:${FUX};background:#fdf0f8"><small>${esc(quando(m.d))}${m.a?', '+esc(m.a):''}</small><b>Nuova posizione in attesa di approvazione</b>${p.lat?', a '+mt_(metri(p,m.q))+' dal punto attuale':''}.${m.n?'<br>'+esc(m.n):''}<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.q}">Naviga al punto proposto</a></div>`:''};
+const vedi=(o,q)=>{const su=$('card').offsetHeight+30;map.fitBounds(L.latLngBounds(o[0]&&dist(o[0],o[1],q[0],q[1])<3000?[o,q]:[q,q]),{maxZoom:19,paddingTopLeft:[50,90],paddingBottomRight:[50,Math.min(su,map.getSize().y*.65)],animate:false})};
+const icona=()=>L.divIcon({className:'cp',html:'<i></i>',iconSize:[48,48]});
+function sposta(p,gia){let q=gia||null,mk=null,li=null;
+ if(!gia){if(p.lat)map.setView([p.lat,p.lon],Math.max(map.getZoom(),19),{animate:false});else{const via=x=>norm(x.i).replace(/ (\d|SNC|KM).*$/,''),v=LOC.filter(x=>x.c===p.c),w=v.filter(x=>via(x)===via(p)),t=w.length?w:v;if(t.length)map.fitBounds(L.latLngBounds(t.map(x=>[x.lat,x.lon])),{maxZoom:18,paddingTopLeft:[30,90],paddingBottomRight:[30,220],animate:false})}}
+ mostra(`<h2>${p.lat?'Sposta la copia del ROE':'Indica dove si trova il ROE'}</h2><p class="m" style="margin:4px 0 0">${p.lat?'Trascina il cerchio fucsia, oppure tocca il punto esatto. Il ROE originale resta dov\'è.':'Tocca il punto esatto sulla mappa. Poi puoi trascinare il cerchio fucsia.'}</p><p id="pm" style="margin:6px 0 0;font-weight:600"></p><div class="r"><button id="po">La mia posizione</button><button id="pc" class="p">Conferma</button></div>`);
+ aperta=null;lx.clearLayers();if(p.lat)L.circleMarker([p.lat,p.lon],{radius:15,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
+ const agg=()=>{if(li)lx.removeLayer(li);li=p.lat&&q?filo(p,[q.lat,q.lng],lx):null;$('pm').textContent=p.lat&&q?'A '+mt_(metri(p,[q.lat,q.lng]))+' dal punto attuale':''};
+ const metti=x=>{if(!mk)mk=L.marker(x,{draggable:true,autoPan:true,icon:icona(),zIndexOffset:2000,title:'Copia del ROE'}).on('drag',()=>{q=mk.getLatLng();agg()}).addTo(lx);else mk.setLatLng(x)};
+ posa=x=>{q=x;metti(x);agg()};
+ if(gia)posa(gia);else if(p.lat)metti(map.containerPointToLatLng(map.latLngToContainerPoint([p.lat,p.lon]).add([54,-40])));
+ $('po').onclick=()=>$('bg').onclick();
+ $('pc').onclick=()=>{if(!q)return msg(p.lat?'Sposta prima la copia sul punto esatto.':'Tocca prima il punto esatto.',4000);if(map.getZoom()<17){msg('Avvicina la mappa per essere preciso.',4000);map.setView(q,18);return}inviaPos(p,q)}}
+function inviaPos(p,q){const c=[q.lat,q.lng],d=p.lat?metri(p,c):null;let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}
+ mostra(`<h2>${esc(nome(p))}</h2><p style="margin:4px 0 0"><b>Nuova posizione</b>${d===null?'':', a '+mt_(d)+' dal punto attuale'}</p><form><label for="on">Nota (facoltativa)</label><textarea id="on" maxlength="1000" style="min-height:64px"></textarea><label for="oa">Il tuo nome (facoltativo)</label><input id="oa" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Cambia punto</button></div><p class="err" role="alert"></p></form>`);
+ lx.clearLayers();filo(p,c,lx);L.marker(c,{icon:icona(),interactive:false}).addTo(lx);
+ const f=$('card').querySelector('form'),[ok,no]=f.querySelectorAll('button'),er=f.querySelector('.err');$('oa').value=chi;no.onclick=()=>sposta(p,q);
+ f.onsubmit=async e=>{e.preventDefault();const n=$('on').value.trim(),a=$('oa').value.trim();ok.disabled=true;ok.textContent='Invio…';er.textContent='';
+  try{const r=await posta({op:'sposta',k:p.k,roe:nome(p),ind:p.i+', '+COM[p.c][1],era:p.lat?p.lat+', '+p.lon:'',m:d,lat:c[0],lon:c[1],n,a});if(!r.ok)throw 0;try{localStorage.setItem('roe_nome',a)}catch{}
+   MOV=MOV.filter(m=>!(m.k===p.k&&m.s.toLowerCase()==='in attesa'));MOV.push(r.mov);applica();if(f.isConnected){scheda([p]);vedi([p.lat,p.lon],c)}msg(r.mail?'Posizione inviata: in attesa di approvazione.':'Posizione salvata, ma l\'email all\'amministratore non è partita: avvisalo tu.',7000)}
+  catch{er.textContent='Non inviata. Controlla la connessione e riprova.';ok.disabled=false;ok.textContent='Invia'}}}
+
 // ---------- approvazione ----------
 async function richiesta(){const h=location.hash.match(/^#approva=(\w+)\.(\w+)$/);if(!h||!CFG)return;const [,id,c]=h;mostra('<div class="tieni"></div><h2>Apertura della richiesta…</h2>');
  let r;try{r=await posta({op:'leggi',id,c})}catch{r={}}
  if(!r.ok){mostra(`<h2>${r.manca?'Richiesta non trovata':'Richiesta non caricata'}</h2><p class="m">${r.manca?'Il collegamento non è valido o la riga è stata tolta dal foglio.':'Controlla la connessione e riapri il collegamento.'}</p>`);return}
- valuta(r.ogg,id,c)}
+ r.mov?valutaPos(r.mov,id,c):valuta(r.ogg,id,c)}
 function valuta(o,id,c){const s=o.s.toLowerCase(),si=s==='approvato',no=s==='rifiutato';map.setView(ll(o),19);segno(ll(o));
  mostra(`<div class="tieni"></div><h2>${esc(o.y)}</h2><p style="margin:4px 0 0"><b>${si?'Approvato: visibile a tutti.':no?'Rifiutato: non visibile sulla mappa.':'Da approvare: ora lo vedi solo tu.'}</b></p>${corpo(o)}<div class="r">${si?'':'<button class="p" data-op="approva">Approva</button>'}${no?'':`<button data-op="rifiuta">${si?'Togli dalla mappa':'Rifiuta'}</button>`}</div><p class="err" role="alert"></p>${link(...ll(o))}`);
- $('card').querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{const t=b.textContent,q=$('card').querySelectorAll('[data-op]');q.forEach(x=>x.disabled=true);b.textContent='Attendi…';
-  try{const r=await posta({op:b.dataset.op,id,c});if(!r.ok)throw 0;OGG=OGG.filter(x=>x.id!==id);if(r.ogg.s==='Approvato')OGG.push(r.ogg);oggetti();valuta(r.ogg,id,c)}
+ decide(id,c,r=>{OGG=OGG.filter(x=>x.id!==id);if(r.ogg.s==='Approvato')OGG.push(r.ogg);oggetti();valuta(r.ogg,id,c)})}
+function decide(id,c,poi){$('card').querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{const t=b.textContent,q=$('card').querySelectorAll('[data-op]');q.forEach(x=>x.disabled=true);b.textContent='Attendi…';
+  try{const r=await posta({op:b.dataset.op,id,c});if(!r.ok)throw 0;poi(r)}
   catch{const er=$('card').querySelector('.err');if(er)er.textContent='Decisione non salvata. Controlla la connessione e riprova.';q.forEach(x=>x.disabled=false);b.textContent=t}})}
+function valutaPos(m,id,c){const p=P.find(x=>x.k===m.k),s=m.s.toLowerCase(),si=s==='approvato',no=s==='rifiutato',via=s==='sostituito',q=ll(m);
+ MOV=MOV.filter(x=>x.id!==id&&!(si&&x.k===m.k&&x.s.toLowerCase()==='approvato'));if(si||s==='in attesa')MOV.push(m);applica();
+ if(!p)return mostra('<h2>ROE non trovato</h2><p class="m">Questo ROE non è più nei dati della mappa.</p>');
+ const o=p.or||[p.lat,p.lon],ha=!!o[0],d=ha?Math.round(dist(o[0],o[1],q[0],q[1])):0;
+ mostra(`<div class="tieni"></div><h2>${esc(nome(p))}</h2><div class="m">${esc(p.i)}, ${esc(COM[p.c][1])}</div><p style="margin:6px 0 0"><b>${si?'Approvata: il ROE è nella nuova posizione.':no?'Rifiutata: vale la posizione originale.':via?'Superata da una proposta più recente.':'Nuova posizione da approvare.'}</b></p><div class="n" style="border-color:${FUX};background:#fdf0f8"><small>${esc(quando(m.d))}${m.a?', '+esc(m.a):''}</small>${ha?'Spostamento di '+mt_(d):'Il ROE non aveva una posizione'}${m.n?'<br>'+esc(m.n):''}</div>${via?'':`<div class="r">${si?'':'<button class="p" data-op="approva">Approva</button>'}${no?'':`<button data-op="rifiuta">${si?'Torna all\'originale':'Rifiuta'}</button>`}</div>`}<p class="err" role="alert"></p>${link(...q)}`);
+ lx.clearLayers();if(!via)L.circleMarker(si?q:no&&ha?o:q,{radius:18,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
+ vedi(ha?o:[0],q);
+ decide(id,c,r=>valutaPos(r.mov,id,c))}
 addEventListener('hashchange',()=>{if($('login')===null)richiesta()});
 
 // ---------- ricerca ----------
@@ -200,7 +242,7 @@ function cerca(){const t=norm($('q').value).split(' ').filter(Boolean);if(t.join
 $('bf').onclick=()=>{const h=$('filtri').hidden=!$('filtri').hidden;$('bf').setAttribute('aria-expanded',!h)};
 $('bb').onclick=()=>{const s=map.hasLayer(sat);map.removeLayer(s?sat:osm);(s?osm:sat).addTo(map);if(s)osm.bringToBack();$('bb').textContent=s?'Satellite':'Mappa stradale'};
 let io;$('bg').onclick=()=>{msg('Ricerca posizione…');map.locate({enableHighAccuracy:true,timeout:15000})};
-map.on('locationfound',e=>{msg('');if(posa){map.setView(e.latlng,19);if(e.accuracy>20)msg('Precisione '+Math.round(e.accuracy)+' m: controlla il punto.',6000);return}io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:RAGGIO,color:'#2e9bff',weight:3,fillColor:'#2e9bff',fillOpacity:.16,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(e.latlng.toBounds(RAGGIO*2),{padding:[6,6]});if(e.accuracy>50)msg('Posizione approssimata: precisione '+Math.round(e.accuracy)+' m',6000)});
+map.on('locationfound',e=>{msg('');if(posa){map.setView(e.latlng,19,{animate:false});posa(e.latlng);if(e.accuracy>20)msg('Precisione '+Math.round(e.accuracy)+' m: controlla il punto.',6000);return}io?.remove();io=L.layerGroup([L.circle(e.latlng,{radius:RAGGIO,color:'#2e9bff',weight:3,fillColor:'#2e9bff',fillOpacity:.16,interactive:false}),L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#2471a3',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(e.latlng.toBounds(RAGGIO*2),{padding:[6,6]});if(e.accuracy>50)msg('Posizione approssimata: precisione '+Math.round(e.accuracy)+' m',6000)});
 map.on('locationerror',()=>msg('Posizione non disponibile: attiva la geolocalizzazione per questo sito.',5000));
 
 }</script></body></html>
