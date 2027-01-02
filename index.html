@@ -39,7 +39,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0}dt{c
 .err{color:#a93226;font-weight:600;margin:0}
 textarea{min-height:96px;resize:vertical}
 .n{border-left:4px solid #d35400;background:#fdf3ec;padding:8px 10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.n small{display:block;color:var(--mut)}
-#card form{display:grid;gap:8px;margin-top:12px}#card .w,#card .v{width:100%;margin-top:8px;border-color:#b04500;color:#b04500;font-weight:600}#card .v{border-color:#a3106b;color:#a3106b}#card .n a{margin-top:8px;border-color:#a3106b;color:#a3106b;background:#fff}
+#card form{display:grid;gap:8px;margin-top:12px}#card .w,#card .v,#card .z{width:100%;margin-top:8px;border-color:#b04500;color:#b04500;font-weight:600}#card .v{border-color:#a3106b;color:#a3106b}#card .z{border-color:#1257d6;color:#1257d6}#card .n a{margin-top:8px;border-color:#a3106b;color:#a3106b;background:#fff}
 .cp{display:grid;place-items:center}.cp i{width:26px;height:26px;border-radius:50%;background:#e0249a;border:3px solid #fff;box-shadow:0 0 0 2px #e0249a,0 2px 8px #000a}
 #msg{position:absolute;z-index:950;left:10px;bottom:calc(28px + env(safe-area-inset-bottom));background:#fff;border-radius:8px;padding:6px 10px;font-size:14px;box-shadow:0 1px 6px #0004}
 #mira{position:absolute;left:50%;top:50%;z-index:890;width:44px;height:44px;margin:-22px;pointer-events:none;border:3px solid #6c3483;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}
@@ -66,7 +66,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
 const STATI=['Non indicato','Connesso','Non connesso','Inesistente'],COL=['#7f8c8d','#1e8449','#d35400','#7b241c'];
 const ESITI=['','Indirizzo non trovato nell\'archivio civici','Molise: fuori dall\'archivio usato','SNC, km o civico non leggibile','Civico senza posizione in archivio','Più civici possibili','Civico da verificare','Indirizzo mancante'];
-const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],KEY=null,CFG=null,NOTE={},OGG=[],MOV=[],posa=null;const FUX='#e0249a';
+const RAGGIO=250;let P=[],LOC=[],COM=[],TIPI=[],CN={},META=[],cache={},sel=[],KEY=null,CFG=null,NOTE={},OGG=[],MOV=[],CON=[],posa=null;const FUX='#e0249a',BLU='#1a66ff';
 const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:21}).setView([42.25,13.95],9);
 const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const sat=L.layerGroup([L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Immagini &copy; Esri, Maxar, Earthstar Geographics'}),L.tileLayer(esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21}),L.tileLayer(esri+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21})]);
@@ -116,8 +116,9 @@ function disegna(){
  }else{const visti={};for(const p of v){const k=p.lat+','+p.lon;if(visti[k]){visti[k].push(p)}else visti[k]=[p]}for(const a of Object.values(visti))punto(a[0],z,a)}
  if(z>=15)for(const p of P)if(p.att&&passa(p)&&(b.contains(p.att.q)||p.lat&&b.contains([p.lat,p.lon])))copia(p,z);
  civici(z,b)}
-function punto(p,z,a=[p]){const m=L.circleMarker([p.lat,p.lon],{radius:z>=18?9:z>=16?7:5,color:'#fff',weight:2,fillColor:COL[p.s],fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(p.lat,p.lon));scheda(a)}).addTo(lp);
+function punto(p,z,a=[p]){const m=L.circleMarker([p.lat,p.lon],{radius:z>=18?9:z>=16?7:5,color:'#fff',weight:2,fillColor:a.every(certa)?BLU:COL[p.s],fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(p.lat,p.lon));scheda(a)}).addTo(lp);
  if(z>=18)m.bindTooltip(esc(nome(p))+(a.length>1?' +'+(a.length-1):''),{permanent:true,direction:'top',offset:[0,-8],className:'e'})}
+const certa=p=>!!(p.app||p.con);
 const filo=(p,q,g)=>p.lat&&L.polyline([[p.lat,p.lon],q],{color:FUX,weight:3,dashArray:'6 6',interactive:false}).addTo(g);
 function copia(p,z){filo(p,p.att.q,lp);const m=L.circleMarker(p.att.q,{radius:z>=18?9:7,color:'#fff',weight:2,fillColor:FUX,fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);if(posa)return posa(L.latLng(p.att.q));scheda([p])}).addTo(lp);
  if(z>=18)m.bindTooltip(esc(nome(p))+' (da approvare)',{permanent:true,direction:'bottom',offset:[0,8],className:'e'})}
@@ -136,18 +137,18 @@ const mostra=h=>{posa=null;$('mira').hidden=true;$('card').innerHTML=X+h;$('card
 const chiudi=()=>{posa=null;$('mira').hidden=true;$('card').hidden=true;aperta=null;lx.clearLayers()};
 function scheda(a){const p=a[0],c=COM[p.c];lx.clearLayers();
  if(p.lat)L.circleMarker([p.lat,p.lon],{radius:15,color:'#f1c40f',weight:4,fill:false,interactive:false}).addTo(lx);
- mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Distributore</dt><dd>${esc(p.d||'non indicato')}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd></dl>${proposta(p)}${note(p)}${a.length>1?segna(p):''}`).join('<hr>')
- +(p.lat?link(p.lat,p.lon)+(a.length>1?'':segna(p))+`<p class="m" style="margin:10px 0 0"><small>${p.app?'Posizione corretta e approvata il '+esc(quando(p.app.q||p.app.d))+'.':'Il punto indica il civico, non il ROE rilevato sul posto.'}</small></p>`:`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`)+(a.length>1||p.lat?'':segna(p)));
- $('card').querySelectorAll('.w').forEach(b=>b.onclick=()=>modulo(b,a));$('card').querySelectorAll('.v').forEach(b=>b.onclick=()=>sposta(a.find(x=>x.k===b.dataset.k)));aperta=a}
+ mostra(a.map(p=>`<h2>${esc(nome(p))}</h2><dl><dt>Indirizzo</dt><dd>${esc(p.i||'non indicato')}, ${esc(c[1])} (${esc(c[2])})</dd><dt>Stato</dt><dd><span class="s s${p.s}"></span>${STATI[p.s]}</dd><dt>Distributore</dt><dd>${esc(p.d||'non indicato')}</dd><dt>Tipo</dt><dd>${esc(TIPI[p.y]||'non indicato')}</dd><dt>Nome PTE</dt><dd>${esc(p.n)}</dd><dt>CLLI</dt><dd>${esc(p.k)}</dd>${certa(p)?`<dt>Posizione</dt><dd><span class="s" style="background:${BLU}"></span>Confermata il ${esc(quando(p.app?p.app.q||p.app.d:p.con.d))}${!p.app&&p.con.a?', '+esc(p.con.a):''}</dd>`:''}</dl>${proposta(p)}${note(p)}${a.length>1?segna(p):''}`).join('<hr>')
+ +(p.lat?link(p.lat,p.lon)+(a.length>1?'':segna(p))+`<p class="m" style="margin:10px 0 0"><small>${p.app?'Posizione corretta sul posto e approvata.':a.every(certa)?'Posizione verificata sul posto.':'Il punto indica il civico, non il ROE rilevato sul posto.'}</small></p>`:`<p class="err" style="margin-top:12px">Non è in mappa: ${esc(ESITI[p.e])}.</p>`)+(a.length>1||p.lat?'':segna(p)));
+ $('card').querySelectorAll('.w').forEach(b=>b.onclick=()=>modulo(b,a));$('card').querySelectorAll('.z').forEach(b=>b.onclick=()=>conferma(b,a));$('card').querySelectorAll('.v').forEach(b=>b.onclick=()=>sposta(a.find(x=>x.k===b.dataset.k)));aperta=a}
 
 // ---------- segnalazioni ----------
 let aperta=null;
 async function avvioNote(){try{const q=await fetch('cfg.bin',{cache:'no-cache'});if(!q.ok)return;const b=new Uint8Array(await q.arrayBuffer());
  CFG=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12))));leggiNote()}catch{CFG=null}}
-async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;OGG=r.ogg||[];MOV=r.mov||[];oggetti();applica();if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
+async function leggiNote(){try{const r=await(await fetch(CFG.url+'?t='+encodeURIComponent(CFG.t))).json();if(!r.ok)throw 0;NOTE=r.note;OGG=r.ogg||[];MOV=r.mov||[];CON=r.con||[];oggetti();applica();if(aperta&&!$('card').hidden&&!$('card').querySelector('form'))scheda(aperta)}catch{msg('Segnalazioni non caricate: controlla la connessione.',5000)}}
 const quando=d=>{if(/^\d\d\//.test(d))return d;const t=new Date(String(d).replace(/\s*\(.*$/,''));return isNaN(t)?d:t.toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','')};
 const note=p=>(NOTE[p.k]||[]).map(n=>`<div class="n"><small>Segnalazione del ${esc(quando(n.d))}${n.a?', '+esc(n.a):''}</small>${esc(n.n)}</div>`).join('');
-const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button><button class="v" data-k="${esc(p.k)}">${p.lat?'Modifica la posizione':'Indica la posizione'}</button>`:'';
+const segna=p=>CFG?`<button class="w" data-k="${esc(p.k)}">Segnala un problema</button>${!p.lat||p.att||p.app?'':`<button class="z" data-k="${esc(p.k)}">${p.con?'Annulla conferma posizione':'Conferma posizione ROE'}</button>`}<button class="v" data-k="${esc(p.k)}">${p.lat?'Modifica la posizione':'Indica la posizione'}</button>`:'';
 function modulo(b,a){const p=a.find(x=>x.k===b.dataset.k),f=document.createElement('form');let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}
  f.innerHTML='<label for="nt"><b>Che problema c\'è?</b></label><textarea id="nt" maxlength="1000" required></textarea><label for="nn">Il tuo nome (facoltativo)</label><input id="nn" maxlength="60"><div class="r"><button class="p" type="submit">Invia</button><button type="button">Annulla</button></div><p class="err" role="alert"></p>';
  b.replaceWith(f);$('nn').value=chi;$('nt').focus();f.scrollIntoView({block:'nearest'});const [ok,no]=f.querySelectorAll('button'),er=f.querySelector('.err');no.onclick=()=>scheda(a);
@@ -185,12 +186,20 @@ const posta=async o=>(await fetch(CFG.url,{method:'POST',body:JSON.stringify({t:
 
 // ---------- posizione dei ROE ----------
 const metri=(p,q)=>Math.round(dist(p.lat,p.lon,q[0],q[1])),mt_=m=>m.toLocaleString('it-IT')+' m';
-function applica(){const K={};for(const p of P){if(p.or){[p.lat,p.lon]=p.or;p.or=p.app=null}p.att=null;K[p.k]=p}
+function applica(){const K={};for(const p of P){if(p.or){[p.lat,p.lon]=p.or;p.or=p.app=null}p.att=p.con=null;K[p.k]=p}
  for(const m of MOV){const p=K[m.k],q=ll(m);if(!p||!q[0])continue;m.s.toLowerCase()==='approvato'?p.app=m:p.att={...m,q}}
  for(const m of MOV){const p=K[m.k];if(p?.app===m){p.or=[p.lat,p.lon];[p.lat,p.lon]=ll(m)}}
+ for(const c of CON){const p=K[c.k],q=ll(c);if(p?.lat&&dist(p.lat,p.lon,q[0],q[1])<2)p.con=c}
  LOC=P.filter(p=>p.lat);filtra()}
 const proposta=p=>{const m=p.att;return m?`<div class="n" style="border-color:${FUX};background:#fdf0f8"><small>${esc(quando(m.d))}${m.a?', '+esc(m.a):''}</small><b>Nuova posizione in attesa di approvazione</b>${p.lat?', a '+mt_(metri(p,m.q))+' dal punto attuale':''}.${m.n?'<br>'+esc(m.n):''}<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.q}">Naviga al punto proposto</a></div>`:''};
 const vedi=(o,q)=>{const su=$('card').offsetHeight+30;map.fitBounds(L.latLngBounds(o[0]&&dist(o[0],o[1],q[0],q[1])<3000?[o,q]:[q,q]),{maxZoom:19,paddingTopLeft:[50,90],paddingBottomRight:[50,Math.min(su,map.getSize().y*.65)],animate:false})};
+function conferma(b,a){const p=a.find(x=>x.k===b.dataset.k);
+ const invia=async(op,chi)=>{const r=await posta({op,k:p.k,roe:nome(p),ind:p.i+', '+COM[p.c][1],lat:p.lat,lon:p.lon,a:chi});if(!r.ok)throw 0;CON=CON.filter(c=>c.k!==p.k);if(op==='conferma')CON.push(r.con);applica();if(aperta===a&&!$('card').hidden){scheda(a);if(op==='conferma')vedi([0],[p.lat,p.lon])}msg(op==='conferma'?'Posizione confermata.':'Conferma annullata.',4000)};
+ if(p.con){b.disabled=true;b.textContent='Attendi…';invia('annulla','').catch(()=>{b.disabled=false;b.textContent='Annulla conferma posizione';msg('Non salvato: controlla la connessione e riprova.',5000)});return}
+ let chi='';try{chi=localStorage.getItem('roe_nome')||''}catch{}const f=document.createElement('form');
+ f.innerHTML='<b>Hai verificato che il ROE si trova in questo punto?</b><label for="ca">Il tuo nome (facoltativo)</label><input id="ca" maxlength="60"><div class="r"><button class="p" type="submit">Sì, conferma</button><button type="button">Annulla</button></div><p class="err" role="alert"></p>';
+ b.replaceWith(f);$('ca').value=chi;f.scrollIntoView({block:'nearest'});const [ok,no]=f.querySelectorAll('button'),er=f.querySelector('.err');no.onclick=()=>scheda(a);
+ f.onsubmit=async e=>{e.preventDefault();const n=$('ca').value.trim();ok.disabled=true;ok.textContent='Invio…';er.textContent='';try{await invia('conferma',n);try{localStorage.setItem('roe_nome',n)}catch{}}catch{er.textContent='Non salvata. Controlla la connessione e riprova.';ok.disabled=false;ok.textContent='Sì, conferma'}}}
 const icona=()=>L.divIcon({className:'cp',html:'<i></i>',iconSize:[48,48]});
 function sposta(p,gia){let q=gia||null,mk=null,li=null;
  if(!gia){if(p.lat)map.setView([p.lat,p.lon],Math.max(map.getZoom(),19),{animate:false});else{const via=x=>norm(x.i).replace(/ (\d|SNC|KM).*$/,''),v=LOC.filter(x=>x.c===p.c),w=v.filter(x=>via(x)===via(p)),t=w.length?w:v;if(t.length)map.fitBounds(L.latLngBounds(t.map(x=>[x.lat,x.lon])),{maxZoom:18,paddingTopLeft:[30,90],paddingBottomRight:[30,220],animate:false})}}
